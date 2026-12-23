@@ -11,6 +11,8 @@ This is useful for:
 
 `node-pty` supports Linux, macOS and Windows. Windows support is possible by utilizing the [Windows conpty API](https://blogs.msdn.microsoft.com/commandline/2018/08/02/windows-command-line-introducing-the-windows-pseudo-console-conpty/) on Windows 1809+.
 
+This fork adds Android arm64 prebuilt packaging. Release tarballs include `prebuilds/android-arm64/pty.node` for Android API 28+ and are built by `.github/workflows/android-release.yml` on tags matching `v*-android.*`.
+
 > **Note:** Support for the `winpty` library has been removed. Windows 10 version 1809 (build 18309) or later is now required.
 
 ## API
@@ -82,6 +84,18 @@ npm install
 # Compile TypeScript -> JavaScript
 npm run build
 ```
+
+## Android arm64 prebuild
+
+Install the Android NDK and run:
+
+```bash
+npm ci --ignore-scripts
+npm run build
+npm run build:android
+```
+
+The build writes `prebuilds/android-arm64/pty.node`. `npm run build:android` uses `ANDROID_NDK_HOME` (or `ANDROID_NDK_ROOT` / `ANDROID_NDK`) and defaults to Android API 28. The prebuild loads from node-pty's normal `prebuilds/<platform>-<arch>` lookup path when installed as a package, so no native binary needs to be bundled by the consuming Android app.
 
 ## Dependencies
 

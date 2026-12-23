@@ -4,7 +4,7 @@
   "author": {
     "name": "Microsoft Corporation"
   },
-  "version": "1.1.0",
+  "version": "1.2.0-beta.19",
   "license": "MIT",
   "main": "./lib/index.js",
   "types": "./typings/node-pty.d.ts",
@@ -21,7 +21,8 @@
     "src/**/*.{cc,h}",
     "prebuilds/",
     "third_party/",
-    "typings/"
+    "typings/",
+    "scripts/android/build-prebuild.js"
   ],
   "homepage": "https://github.com/microsoft/node-pty",
   "bugs": {
@@ -57,7 +58,8 @@
     "test": "cross-env NODE_ENV=test mocha -R spec --exit lib/*.test.js",
     "posttest": "npm run lint",
     "prepare": "npm run build",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm run build",
+    "build:android": "node scripts/android/build-prebuild.js"
   },
   "dependencies": {
     "node-addon-api": "^7.1.0"

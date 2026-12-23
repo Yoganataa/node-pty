@@ -1,0 +1,69 @@
+name: Android arm64 release
+
+on:
+  push:
+    tags:
+      - 'v*-android.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Use Node.js 24.22.1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.22.1'
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Compile TypeScript
+        run: npm run build
+
+      - name: Build Android arm64 prebuild
+        run: npm run build:android
+
+      - name: Verify Android prebuild
+        run: |
+          set -euo pipefail
+          test -s prebuilds/android-arm64/pty.node
+          file prebuilds/android-arm64/pty.node
+          readelf -h prebuilds/android-arm64/pty.node | grep -q 'AArch64'
+          ! readelf -d prebuilds/android-arm64/pty.node | grep -q 'libc\.so\.6'
+          readelf -d prebuilds/android-arm64/pty.node | grep -q 'libc\.so'
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" \
+            -n prebuilds/android-arm64/pty.node | grep 'Android' >/dev/null
+
+      - name: Pack npm tarball
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          npm pack --ignore-scripts --pack-destination dist
+          tarball="dist/node-pty-1.2.0-beta.19.tgz"
+          test -f "$tarball"
+          listing="dist/tarball-contents.txt"
+          tar -tzf "$tarball" > "$listing"
+          grep -x 'package/lib/index.js' "$listing" >/dev/null
+          grep -x 'package/prebuilds/android-arm64/pty.node' "$listing" >/dev/null
+          cp "$tarball" "dist/node-pty-1.2.0-beta.19-android.1.tgz"
+          sha256sum dist/node-pty-1.2.0-beta.19-android.1.tgz > dist/SHA256SUMS
+          cat dist/SHA256SUMS
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/node-pty-1.2.0-beta.19-android.1.tgz \
+            dist/SHA256SUMS \
+            --title "node-pty $GITHUB_REF_NAME" \
+            --generate-notes \
+            --verify-tag
